@@ -271,7 +271,7 @@ function session_(email, officeId, trial) {
   const tok = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
   append_('Sessions', { Token: tok, Email: email, OfficeId: officeId, Created: new Date(), Expires: new Date(Date.now() + APP.sessionDays * 864e5), Trial: trial ? 'TRUE' : '' });
   log_(email, trial ? 'trial sign-in' : 'sign-in', officeId);
-  return { token: tok, ctx: ctx_(auth_(tok)) };
+  return { token: tok, ctx: ctx_(auth_(tok)), home: apiHome(tok) };   // the Home screen rides along, so sign-in is one round trip
 }
 function apiSignOut(token) { const s = rows_('Sessions').find(x => x.Token === token); if (s) { s.Expires = new Date(0); update_('Sessions', s); } return true; }
 function auth_(token) {

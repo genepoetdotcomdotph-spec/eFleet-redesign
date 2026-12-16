@@ -428,7 +428,8 @@ paintTheme();
 /* ---------- state ---------- */
 const S = { token: null, ctx: null, period: BOOT.period, cache: {}, officeId: null };
 try { S.token = localStorage.getItem('efleet.session'); } catch (e) {}
-function setSession(r){ S.token = r.token; S.ctx = r.ctx; S.officeId = r.ctx.officeId; try { localStorage.setItem('efleet.session', r.token); } catch (e) {} paintWho(); }
+function setSession(r){ S.token = r.token; S.ctx = r.ctx; S.officeId = r.ctx.officeId; S.cache = {}; try { localStorage.setItem('efleet.session', r.token); } catch (e) {}
+  if (r.home) { S.cache[keyFor('home')] = r.home; remember(keyFor('home'), r.home); } paintWho(); }
 function clearSession(){ S.token = null; S.ctx = null; S.cache = {}; LSC = {}; try { localStorage.removeItem('efleet.session'); localStorage.removeItem(LS); } catch (e) {} }
 function paintWho(){ const c = S.ctx; if (!c) return;
   $('#whoAv').textContent = (c.region === 'CO' ? 'CO' : c.office.replace(/District Engineering Office|Regional Office/g, '').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2)).toUpperCase();
