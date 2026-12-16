@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eFleet · DPWH Bureau of Equipment</title>
+<meta name="description" content="eFleet: monthly heavy equipment reports (ESPMUR and EDAUR) for DPWH offices, run by the Bureau of Equipment.">
+<meta name="theme-color" content="#15130F">
+<link rel="icon" id="fav" href="data:,">
+<style>
+  :root{--ground:#F3F2EE;--ink:#15130F;--mu:#6E6960;--accent:#F26012;--line:#E1DED6}
+  @media (prefers-color-scheme:dark){:root{--ground:#0F0E0C;--ink:#F2EEE7;--mu:#9A9387;--accent:#FF6B14;--line:#2A2622}}
+  html,body{height:100%;margin:0;background:var(--ground);color:var(--ink);font:500 14px/1.5 system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity 400ms cubic-bezier(.16,1,.3,1)}
+  #app.ready{opacity:1}
+  #gate{position:fixed;inset:0;display:grid;place-items:center;background:var(--ground);transition:opacity 500ms cubic-bezier(.16,1,.3,1);z-index:2}
+  #gate.off{opacity:0;pointer-events:none}
+  .brand{display:grid;justify-items:center;gap:14px;text-align:center;animation:in 600ms cubic-bezier(.16,1,.3,1) both}
+  .brand img{width:64px;height:64px;border-radius:16px}
+  .brand b{font-size:22px;letter-spacing:-.02em}
+  .brand b em{font-style:normal;color:var(--accent)}
+  .brand small{display:block;color:var(--mu);font-size:13px;margin-top:2px}
+  .bar{width:120px;height:3px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;width:40%;border-radius:2px;background:var(--accent);animation:run 1.1s cubic-bezier(.16,1,.3,1) infinite}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes run{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+  .err{display:none;max-width:420px;padding:0 20px;text-align:center;color:var(--mu)}
+  .err a{color:var(--accent)}
+  #gate.bad .err{display:block} #gate.bad .bar{display:none}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="gate" aria-live="polite">
+  <div class="brand">
+    <img id="logo" alt="" width="64" height="64">
+    <div><b><em>e</em>Fleet</b><small>DPWH Bureau of Equipment</small></div>
+    <div class="bar" aria-hidden="true"><i></i></div>
+    <p class="err">The app did not answer. <a href="" onclick="location.reload();return false">Try again</a>, or open it <a id="direct" href="">directly</a>.</p>
+  </div>
+</div>
+<iframe id="app" title="eFleet" allow="clipboard-write" referrerpolicy="origin"></iframe>
+<script>
+  // Paste the Apps Script web app URL (ends in /exec) between the quotes after deploying.
+  var APP_URL = 'PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE';
+  // The eFleet mark, inlined so the page needs no other file.
+  var LOGO = 'data:image/webp;base64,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';
+  (function(){
+    var gate = document.getElementById('gate'), app = document.getElementById('app'), ok = false;
+    document.getElementById('logo').src = LOGO; document.getElementById('fav').href = LOGO;
+    document.getElementById('direct').href = APP_URL;
+    if (!/^https:\/\/script\.google\.com\//.test(APP_URL)) { gate.classList.add('bad'); gate.querySelector('.err').innerHTML = 'The app link is not set yet. In <b>index.html</b>, paste the Apps Script web app URL into <b>APP_URL</b>.'; return; }
+    function ready(){ if (ok) return; ok = true; app.classList.add('ready'); gate.classList.add('off'); setTimeout(function(){ gate.remove(); }, 600); }
+    addEventListener('message', function(e){ if (e.data && e.data.efleet === 'ready') ready(); });
+    app.addEventListener('load', function(){ setTimeout(ready, 900); });   // in case the ready message is blocked
+    app.src = APP_URL + (location.hash || '');
+    setTimeout(function(){ if (!ok) gate.classList.add('bad'); }, 20000);
+  })();
+</script>
+</body>
+</html>
