@@ -33,12 +33,12 @@ function db_() {
 }
 function sheet_(name) {
   const ss = db_(); let sh = ss.getSheetByName(name);
-  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(TABS[name]); sh.setFrozenRows(1); }
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(TABS[name]); sh.setFrozenRows(1); const pc = TABS[name].indexOf('Period'); if (pc >= 0) sh.getRange(1, pc + 1, sh.getMaxRows(), 1).setNumberFormat('@'); }
   return sh;
 }
 function rows_(name) {   // every data row as an object keyed by header
   const sh = sheet_(name), v = sh.getDataRange().getValues(); if (v.length < 2) return [];
-  const H = v[0]; return v.slice(1).filter(r => r.some(c => c !== '')).map((r, i) => { const o = { _row: i + 2 }; H.forEach((h, k) => o[h] = r[k]); return o; });
+  const H = v[0]; return v.slice(1).filter(r => r.some(c => c !== '')).map((r, i) => { const o = { _row: i + 2 }; H.forEach((h, k) => o[h] = h === 'Period' && r[k] instanceof Date ? ym_(r[k]) : r[k]); return o; });
 }
 function append_(name, obj) { const sh = sheet_(name); sh.appendRow(TABS[name].map(h => obj[h] == null ? '' : obj[h])); }
 function update_(name, obj) {   // write one object back to its row
