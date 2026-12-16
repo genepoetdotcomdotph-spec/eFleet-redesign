@@ -186,6 +186,23 @@ function boot_() {
 }
 function include(f) { return HtmlService.createHtmlOutputFromFile(f).getContent(); }
 
+/* ---------------- JSON API ----------------
+   The GitHub Pages build calls the web app with anonymous POST requests, so a visitor's other Google
+   sign-ins never get in the way. Only the functions below can be called. */
+const API_FNS = ['apiBoot', 'apiPeople', 'apiSendCode', 'apiSendBoeCode', 'apiVerify', 'apiVerifyBoe', 'apiTrial', 'apiSignOut',
+  'apiHome', 'apiDashboard', 'apiReport', 'apiSaveReport', 'apiStep', 'apiInbox', 'apiBoard', 'apiFleet', 'apiUnit', 'apiTeam'];
+function apiBoot() { return boot_(); }
+function doPost(e) {
+  let out;
+  try {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const fn = String(body.fn || ''), args = Array.isArray(body.args) ? body.args : [];
+    if (API_FNS.indexOf(fn) < 0) throw new Error('Unknown request: ' + fn);
+    out = { ok: true, data: globalThis[fn].apply(null, args) };
+  } catch (err) { out = { ok: false, error: (err && err.message) || String(err) }; }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
 /* ---------------- sign-in ---------------- */
 function apiPeople(officeId) {   // who can sign in for an office: names and positions only
   return rows_('Users').filter(u => u.OfficeId === officeId).map((u, i) => ({ i, name: u.Name, pos: u.Position, email: mask_(u.Email) }));

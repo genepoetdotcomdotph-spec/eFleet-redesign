@@ -10,7 +10,7 @@ This is a separate build. The original eFleet portal and its repository are unto
 |---|---|---|
 | `Code.gs` | Apps Script | Server: Google Sheet database, sign-in by e-mail code, the Central Office trial sign-in, report figures, approval steps, dashboard aggregates. |
 | `App.html` | Apps Script | The whole app screen (sign-in, Home, Dashboard, Monthly report, To do, DO 134 forms, All offices, Equipment, Team). |
-| `index.html` | GitHub Pages | The public page: the eFleet mark, a short fade, then the Apps Script app in a frame. The logo is inlined, so this one file is the whole site. |
+| `index.html` | GitHub Pages | The same app screen as `App.html`, served as a plain page. It talks to the Apps Script web app with anonymous JSON requests (`doPost` in `Code.gs`), so it loads for any visitor, whatever Google accounts their browser is signed in to. The logo is inlined, so this one file is the whole site. |
 
 ## Deploy in 10 minutes
 
@@ -27,8 +27,10 @@ The script builds and seeds its own sheet. It first tries to use the sheet calle
 ### 3. GitHub Pages
 1. Create a new public repository, for example `eFleet-redesign`.
 2. Upload `index.html` (and this README).
-3. Open `index.html` in the GitHub editor and paste the `/exec` URL into `APP_URL`.
+3. Open `index.html` in the GitHub editor and paste the `/exec` URL into `API_URL` near the top of the script. Do the same in `App.html` so the two files stay identical apart from the `boot` template tag.
 4. **Settings → Pages → Deploy from a branch**, branch `main`, folder `/ (root)`. The live link appears within a minute.
+
+After any later change to `Code.gs` or `App.html`, publish it with **Deploy → Manage deployments → edit → Version: New version → Deploy**; the `/exec` URL stays the same.
 
 ## Trial sign-in for demos
 On the sign-in screen, **Trial · admin sign-in** opens the Central Office Motor Pool with every role (Admin, BOE, Preparer, Reviewer, Approver, Validator, Receiver), so you can walk a report from figures to Received in one sitting. It is controlled on the **Settings** tab of the sheet:
