@@ -24,25 +24,44 @@ const TABS = {
 };
 
 /* ---------------- database ---------------- */
+/* Speed: the spreadsheet, its sheets and each tab's cells are remembered for the length of one request (MEM),
+   and each tab's cells also sit in the script cache for CACHE_SECS, so most requests never wait on the Sheets API.
+   Every write clears the tab it touched. Edits made by hand in the sheet show up within CACHE_SECS. */
+const MEM = { ss: null, sh: {}, rows: {} };
+const CACHE_SECS = 120;
 function db_() {
+  if (MEM.ss) return MEM.ss;
   const P = PropertiesService.getScriptProperties();
   let id = P.getProperty('DB_ID');
-  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) {} }
-  try { const s = SpreadsheetApp.openById(APP.dbHint); P.setProperty('DB_ID', s.getId()); return s; } catch (e) {}
-  const s = SpreadsheetApp.create(APP.dbName); P.setProperty('DB_ID', s.getId()); return s;
+  if (id) { try { return MEM.ss = SpreadsheetApp.openById(id); } catch (e) {} }
+  try { const s = SpreadsheetApp.openById(APP.dbHint); P.setProperty('DB_ID', s.getId()); return MEM.ss = s; } catch (e) {}
+  const s = SpreadsheetApp.create(APP.dbName); P.setProperty('DB_ID', s.getId()); return MEM.ss = s;
 }
 function sheet_(name) {
+  if (MEM.sh[name]) return MEM.sh[name];
   const ss = db_(); let sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); sh.appendRow(TABS[name]); sh.setFrozenRows(1); const pc = TABS[name].indexOf('Period'); if (pc >= 0) sh.getRange(1, pc + 1, sh.getMaxRows(), 1).setNumberFormat('@'); }
-  return sh;
+  return MEM.sh[name] = sh;
 }
+function values_(name) {   // a tab's cells, header row included; dates survive the cache round trip
+  if (MEM.rows[name]) return MEM.rows[name];
+  const ck = 'tab:' + name; let v = null, cache = null;
+  try { cache = CacheService.getScriptCache(); const hit = cache.get(ck); if (hit) { const j = JSON.parse(hit); v = j.v; j.d.forEach(rc => { v[rc[0]][rc[1]] = new Date(v[rc[0]][rc[1]]); }); } } catch (e) { v = null; }
+  if (!v) {
+    v = sheet_(name).getDataRange().getValues();
+    const d = []; v.forEach((row, r) => row.forEach((cell, c) => { if (cell instanceof Date) d.push([r, c]); }));
+    try { const s = JSON.stringify({ v, d }); if (cache && s.length < 90000) cache.put(ck, s, CACHE_SECS); } catch (e) {}
+  }
+  return MEM.rows[name] = v;
+}
+function dirty_(name) { delete MEM.rows[name]; try { CacheService.getScriptCache().remove('tab:' + name); } catch (e) {} }
 function rows_(name) {   // every data row as an object keyed by header
-  const sh = sheet_(name), v = sh.getDataRange().getValues(); if (v.length < 2) return [];
+  const v = values_(name); if (v.length < 2) return [];
   const H = v[0]; return v.slice(1).filter(r => r.some(c => c !== '')).map((r, i) => { const o = { _row: i + 2 }; H.forEach((h, k) => o[h] = h === 'Period' && r[k] instanceof Date ? ym_(r[k]) : r[k]); return o; });
 }
-function append_(name, obj) { const sh = sheet_(name); sh.appendRow(TABS[name].map(h => obj[h] == null ? '' : obj[h])); }
+function append_(name, obj) { const sh = sheet_(name); sh.appendRow(TABS[name].map(h => obj[h] == null ? '' : obj[h])); dirty_(name); }
 function update_(name, obj) {   // write one object back to its row
-  const sh = sheet_(name); sh.getRange(obj._row, 1, 1, TABS[name].length).setValues([TABS[name].map(h => obj[h] == null ? '' : obj[h])]);
+  const sh = sheet_(name); sh.getRange(obj._row, 1, 1, TABS[name].length).setValues([TABS[name].map(h => obj[h] == null ? '' : obj[h])]); dirty_(name);
 }
 function replaceWhere_(name, test, objs) {   // delete the rows that match, append the new ones
   const sh = sheet_(name), v = sh.getDataRange().getValues(), H = v[0];
@@ -50,6 +69,7 @@ function replaceWhere_(name, test, objs) {   // delete the rows that match, appe
   const out = keep.concat(objs.map(o => TABS[name].map(h => o[h] == null ? '' : o[h])));
   sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), TABS[name].length).clearContent();
   if (out.length) sh.getRange(2, 1, out.length, TABS[name].length).setValues(out);
+  dirty_(name);
 }
 function setting_(key, dflt) { const r = rows_('Settings').find(x => String(x.Key) === key); return r ? r.Value : dflt; }
 function log_(who, action, detail) { append_('AuditLog', { When: new Date(), Who: who, Action: action, Detail: detail || '' }); }
@@ -169,6 +189,7 @@ function seed_() {
     R('R-NCR-QC2-2026-11', 'NCR-QC2', '2026-11', 'Received', '2026-12-03', 'Engr. Benjie O. Tan', '2026-12-04', 'Engr. Benjie O. Tan', '2026-12-07', 'Engr. Ana M. Lim', '2026-12-09', 'Engr. Carmela D. Ong', '2026-12-10', 'Engr. Carmela D. Ong', 9, 50, 102, 10, 18, 816, 4100),
     R('R-CAR-BEN1-2026-11', 'CAR-BEN1', '2026-11', 'Approved', '2026-12-05', 'Engr. Rowena P. Dulnuan', '2026-12-08', 'Engr. Rowena P. Dulnuan', '2026-12-10', 'Engr. Rowena P. Dulnuan', '', '', '', '', 12, 70, 130, 14, 26, 1040, 5300)
   ]);
+  Object.keys(TABS).forEach(dirty_);
 }
 
 /* ---------------- web app ---------------- */

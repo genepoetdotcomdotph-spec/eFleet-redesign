@@ -36,7 +36,7 @@ html,body{height:100%;margin:0}
 body{background:var(--ground);color:var(--ink);font:500 14px/1.5 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;text-size-adjust:100%;accent-color:var(--accent)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-a{color:var(--accent-ink)}
+a{color:var(--accent-ink);text-decoration:none}
 ::selection{background:var(--accent-soft);color:var(--ink)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
@@ -58,8 +58,8 @@ svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .btn.ghost{border-color:transparent;background:transparent} .btn.ghost:hover{background:var(--surface-2)}
 .btn.sm{height:32px;padding:0 12px;font-size:13px} .btn.icon{width:40px;padding:0} .btn.icon.sm{width:32px} .btn.wide{width:100%}
 .btn.busy{pointer-events:none;opacity:.7}
-.lnk{background:none;border:0;padding:0;color:var(--accent-ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}
-.lnk:hover{text-decoration-thickness:2px}
+.lnk{background:none;border:0;padding:0;color:var(--accent-ink);font-weight:600;text-decoration:none;cursor:pointer}
+.lnk:hover{color:var(--accent)}
 .field{display:grid;gap:6px} .field>span{font-size:13px;font-weight:600;color:var(--ink-2)}
 .inp{height:44px;width:100%;padding:0 12px;border-radius:var(--r-ctl);border:1px solid var(--line-2);background:var(--surface);color:var(--ink);transition:border-color var(--t-fast),box-shadow var(--t-fast)}
 .inp::placeholder{color:var(--mu)} .inp:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -84,6 +84,18 @@ select.inp{appearance:none;-webkit-appearance:none;padding-right:36px;background
 .empty{padding:28px 16px;text-align:center;color:var(--mu)} .empty b{display:block;color:var(--ink);margin-bottom:4px}
 .skel{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--surface-2),var(--surface-3),var(--surface-2));background-size:200% 100%;animation:sk 1.2s linear infinite}
 @keyframes sk{to{background-position:-200% 0}}
+#splash{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--ground);transition:opacity .45s var(--ease),visibility 0s .45s}
+#splash.off{opacity:0;visibility:hidden;pointer-events:none}
+#splash .mark{display:grid;justify-items:center;gap:10px}
+#splash img{width:64px;height:64px;border-radius:16px;animation:breathe 1.8s ease-in-out infinite}
+#splash b{font-size:15px;letter-spacing:-.01em;color:var(--ink);margin-top:4px} #splash small{color:var(--mu);font-size:12px;margin-top:-8px}
+#splash .bar{width:120px;height:2px;border-radius:2px;background:var(--surface-3);overflow:hidden;margin-top:8px}
+#splash .bar i{display:block;height:100%;width:40%;background:var(--accent);border-radius:2px;animation:scan 1.4s var(--ease) infinite}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.05);opacity:1}}
+@keyframes scan{from{transform:translateX(-120%)}to{transform:translateX(320%)}}
+#dust{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.7}
+.loading{display:grid;gap:12px} .loading img{width:28px;height:28px;border-radius:8px;animation:breathe 1.8s ease-in-out infinite;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){#splash img,.loading img,#splash .bar i{animation:none}}
 
 /* sign-in */
 #signin{overflow:auto;display:none;padding:24px 16px calc(24px + env(safe-area-inset-bottom))} #signin.on{display:grid;place-items:start center}
@@ -237,6 +249,8 @@ td input.cell.wide{width:120px;text-align:left} td input.cell:focus{outline:0;bo
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="mark"><img class="logo" alt=""><b>eFleet</b><small>DPWH Bureau of Equipment</small><div class="bar"><i></i></div></div></div>
+<canvas id="dust" aria-hidden="true"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M5 12 12 5l7 7"/><path d="M7 10v9h10v-9"/><path d="M10 19v-5h4v5"/></symbol>
 <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M4 15l4-5 4 3 4-6 4 4"/></symbol>
@@ -415,7 +429,7 @@ paintTheme();
 const S = { token: null, ctx: null, period: BOOT.period, cache: {}, officeId: null };
 try { S.token = localStorage.getItem('efleet.session'); } catch (e) {}
 function setSession(r){ S.token = r.token; S.ctx = r.ctx; S.officeId = r.ctx.officeId; try { localStorage.setItem('efleet.session', r.token); } catch (e) {} paintWho(); }
-function clearSession(){ S.token = null; S.ctx = null; S.cache = {}; try { localStorage.removeItem('efleet.session'); } catch (e) {} }
+function clearSession(){ S.token = null; S.ctx = null; S.cache = {}; LSC = {}; try { localStorage.removeItem('efleet.session'); localStorage.removeItem(LS); } catch (e) {} }
 function paintWho(){ const c = S.ctx; if (!c) return;
   $('#whoAv').textContent = (c.region === 'CO' ? 'CO' : c.office.replace(/District Engineering Office|Regional Office/g, '').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2)).toUpperCase();
   $('#whoOffice').textContent = c.office; $('#whoRole').textContent = c.me.name + (c.roles.length ? ' · ' + c.roles.slice(0, 2).join(', ') : '');
@@ -477,7 +491,7 @@ const PERIOD_VIEWS = { report: 1, board: 1 };
 let cur = '';
 function route(){
   const h = location.hash.replace('#', '').split('?')[0];
-  if (!S.token || h === 'sign-in') { if (S.token && h === 'sign-in') return; $('#shell').classList.remove('on'); $('#signin').classList.add('on'); return; }
+  if (!S.token || h === 'sign-in') { if (S.token && h === 'sign-in') return; $('#shell').classList.remove('on'); $('#signin').classList.add('on'); splashOff(); return; }
   const v = HASH[h] || 'home'; cur = v;
   $('#signin').classList.remove('on'); $('#shell').classList.add('on');
   $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
@@ -488,15 +502,27 @@ function route(){
   if (!S.ctx) { boot().then(() => load(v)); } else load(v);
 }
 addEventListener('hashchange', route);
-async function boot(){ try { const r = await call('apiHome', S.token); S.ctx = r.ctx; S.officeId = r.ctx.officeId; S.cache.home = r; paintWho(); } catch (e) { if (/SESSION/.test(e.message)) { clearSession(); location.hash = '#sign-in'; route(); } else toast(e.message, true); } }
+async function boot(){ try { const r = await call('apiHome', S.token); S.ctx = r.ctx; S.officeId = r.ctx.officeId; S.cache[keyFor('home')] = r; remember(keyFor('home'), r); paintWho(); } catch (e) { if (/SESSION/.test(e.message)) { clearSession(); location.hash = '#sign-in'; route(); } else toast(e.message, true); } }
 const R = {};
+/* the last reply for each screen is kept in localStorage: a returning visitor sees it at once while the fresh one loads */
+const LS = 'efleet.views'; let LSC = {}; try { LSC = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+function remember(key, d){ try { LSC[key] = d; const ks = Object.keys(LSC); while (ks.length > 24) delete LSC[ks.shift()]; localStorage.setItem(LS, JSON.stringify(LSC)); } catch (e) {} }
+function keyFor(v){ return v + ':' + S.period + ':' + (S.scope || '') + ':' + (S.officeId || ''); }
+const inflight = {};
+function fetchView(v, key){ if (!inflight[key]) inflight[key] = R[v].fetch().then(d => { S.cache[key] = d; remember(key, d); return d; }).finally(() => delete inflight[key]); return inflight[key]; }
+const NEXT = { home: ['dash', 'report', 'todo'], dash: ['report'], report: ['todo'] };
+function prefetch(v){ (NEXT[v] || []).forEach(n => { if (!R[n] || !S.ctx) return; const k = keyFor(n); if (!S.cache[k] && !inflight[k]) fetchView(n, k).catch(() => {}); }); }
+function splashOff(){ const s = $('#splash'); if (s && !s.classList.contains('off')) { s.classList.add('off'); setTimeout(() => s.remove(), 600); } }
+setTimeout(splashOff, 9000);
 async function load(v, force){
   const el = $('#v-' + v); if (!R[v]) return;
-  const key = v + ':' + S.period + ':' + (S.scope || '') + ':' + (S.officeId || '');
-  if (!force && S.cache[key]) { R[v](el, S.cache[key]); return; }
-  el.innerHTML = '<div class="panel"><div class="skel" style="width:40%"></div><div class="skel" style="width:70%;margin-top:12px"></div><div class="skel" style="width:55%;margin-top:12px"></div></div>';
-  try { const d = await R[v].fetch(); S.cache[key] = d; if (cur === v) { R[v](el, d); alive(el); } }
-  catch (e) { if (/SESSION/.test(e.message)) { clearSession(); location.hash = '#sign-in'; route(); return; } el.innerHTML = `<div class="note bad"><svg class="i"><use href="#i-info"/></svg><span>${esc(e.message)}</span></div>`; }
+  const key = keyFor(v);
+  if (!force && S.cache[key]) { R[v](el, S.cache[key]); alive(el); splashOff(); prefetch(v); return; }
+  const stale = !force && LSC[key];
+  if (stale) { R[v](el, stale); alive(el); splashOff(); }
+  else el.innerHTML = '<div class="panel loading"><img src="' + LOGO + '" alt=""><div class="skel" style="width:40%"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:55%"></div></div>';
+  try { const d = await fetchView(v, key); if (cur === v && keyFor(v) === key && (!stale || JSON.stringify(d) !== JSON.stringify(stale))) { R[v](el, d); alive(el); } splashOff(); prefetch(v); }
+  catch (e) { splashOff(); if (/SESSION/.test(e.message)) { clearSession(); location.hash = '#sign-in'; route(); return; } if (stale) toast(e.message, true); else el.innerHTML = `<div class="note bad"><svg class="i"><use href="#i-info"/></svg><span>${esc(e.message)}</span></div>`; }
 }
 $('#refresh').onclick = () => { S.cache = {}; load(cur, true); };
 $('#pPrev').onclick = () => { S.period = addM(S.period, -1); $('#pName').textContent = pname(S.period); $('#pNext').disabled = false; load(cur); };
@@ -727,6 +753,17 @@ function mock_(fn, a){
   }
   throw new Error('No mock for ' + fn);
 }
+
+/* ---------- dust: a few slow motes drifting behind everything; off under reduced motion ---------- */
+(function dust(){ const c = $('#dust'); if (!c) return; if (reduce) { c.remove(); return; } const x = c.getContext('2d'); const dpr = Math.min(2, devicePixelRatio || 1); let W = 0, H = 0, P = [], raf = 0;
+  const mote = seed => ({ x: Math.random() * W, y: seed ? Math.random() * H : H + 12, r: (0.5 + Math.random() * 1.1) * dpr, vx: (Math.random() - 0.5) * 0.12, vy: -(0.05 + Math.random() * 0.14), a: 0.05 + Math.random() * 0.1, ph: Math.random() * Math.PI * 2 });
+  const size = () => { W = c.width = Math.round(innerWidth * dpr); H = c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; P = Array.from({ length: Math.round(Math.min(48, innerWidth * innerHeight / 36000)) }, () => mote(true)); };
+  function tick(t){ x.clearRect(0, 0, W, H); const ink = document.documentElement.dataset.theme === 'dark' ? '242,238,231' : '21,19,15';
+    for (const p of P) { p.x += (p.vx + Math.sin(t / 4000 + p.ph) * 0.06) * dpr; p.y += p.vy * dpr; if (p.y < -12 || p.x < -12 || p.x > W + 12) Object.assign(p, mote(false));
+      x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.2832); x.fillStyle = 'rgba(' + ink + ',' + p.a + ')'; x.fill(); }
+    raf = requestAnimationFrame(tick); }
+  addEventListener('resize', size); size(); raf = requestAnimationFrame(tick);
+  document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) raf = requestAnimationFrame(tick); }); })();
 
 /* ---------- go ---------- */
 if (!hasGAS && !viaApi && S.token && S.token !== 'mock') clearSession();
